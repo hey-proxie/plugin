@@ -117,6 +117,7 @@ jobs:
           if ! out=$(gh workflow run auto-arm.yml --repo "$REPOSITORY" --ref main -f pr="$PULL_REQUEST" 2>&1); then
             case "$out" in
               *"Unexpected inputs provided"*) echo "::notice::main's copy of auto-arm.yml declares no pr input yet, so there is nothing to hand #${PULL_REQUEST} to"; exit 0 ;;
+              *"does not have 'workflow_dispatch' trigger"*|*"could not find any workflows named"*|*"HTTP 404"*) echo "::notice::main has no auto-arm.yml yet (this pull request adds it), so there is nothing to hand #${PULL_REQUEST} to"; exit 0 ;;
             esac
             echo "$out" >&2
             exit 1
