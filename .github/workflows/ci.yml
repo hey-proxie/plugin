@@ -1,6 +1,7 @@
 name: ci
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 permissions:
@@ -21,3 +22,17 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y bats jq
       - name: Run the plugin's tests
         run: bats plugins/atomaut/tests
+  # The one required check: the merge queue and the ruleset wait on `gate`, so adding a job only means adding it to `needs`.
+  gate:
+    needs: [tests]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job ran, and ran clean
+        run: |
+          for result in "${{ needs.tests.result }}"; do
+            if [ "$result" != "success" ]; then
+              echo "::error::a job reported '$result', not success"
+              exit 1
+            fi
+          done
