@@ -1,0 +1,34 @@
+{
+  "name": "atomaut",
+  "version": "0.7.0",
+  "description": "Ticket planning and code review skills for the atomaut agent board: create-ticket (grill first, plan attached, with an unattended mode for the board's planner and writer), grilling, domain-modeling, clean-code-review with an opt-in Clean Code gate, tool-promote-memory with a guard that prompts memory-note triage before a pull request or worktree removal, and tool-playwright-cli.",
+  "author": {
+    "name": "hey-proxie"
+  },
+  "metadata": {
+    "agentOrg": {
+      "contract": "1.0",
+      "agentOrg": ">=0.258.0 <1.0.0",
+      "provides": {
+        "planner": {
+          "skill": "atomaut:create-ticket",
+          "planFile": "<issue-id>-0001-plan-<slug>.md"
+        },
+        "writer": {
+          "skill": "atomaut:create-ticket"
+        },
+        "prReview": {
+          "skill": "atomaut:clean-code-review"
+        }
+      },
+      "needs": {
+        "connectors": [
+          "^mcp__linear__(get|list|search|extract)_"
+        ],
+        "commands": [
+          "gh"
+        ]
+      }
+    }
+  }
+}

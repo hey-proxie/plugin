@@ -1,0 +1,30 @@
+[
+  {
+    "query": "drive the browser to fill this form",
+    "should_trigger": true
+  },
+  {
+    "query": "what is the playwright-cli command to mock a network request",
+    "should_trigger": true
+  },
+  {
+    "query": "extract the page text with playwright-cli",
+    "should_trigger": true
+  },
+  {
+    "query": "record a trace of this browser session",
+    "should_trigger": true
+  },
+  {
+    "query": "take a screenshot of the app for the PR",
+    "should_trigger": false
+  },
+  {
+    "query": "visually verify this pull request",
+    "should_trigger": false
+  },
+  {
+    "query": "write a Playwright end-to-end test file for the e2e suite",
+    "should_trigger": false
+  }
+]

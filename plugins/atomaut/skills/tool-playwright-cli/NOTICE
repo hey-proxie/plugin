@@ -1,0 +1,4 @@
+This skill is adapted from the skill that `@playwright/cli` installs
+(`playwright-cli install --skills`), Copyright Microsoft Corporation,
+licensed under the Apache License, Version 2.0 (see LICENSE in this folder).
+Changes: reworded and trimmed for the atomaut plugin.

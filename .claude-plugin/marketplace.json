@@ -1,0 +1,13 @@
+{
+  "name": "hey-proxie",
+  "owner": {
+    "name": "hey-proxie"
+  },
+  "plugins": [
+    {
+      "name": "atomaut",
+      "source": "./plugins/atomaut",
+      "description": "Ticket planning (grill, plan, file to Linear) and Clean Code review skills, with supporting hooks, for the atomaut agent board."
+    }
+  ]
+}

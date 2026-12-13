@@ -1,0 +1,50 @@
+[
+  {
+    "query": "triage my memory and tell me which notes should become repo rules",
+    "should_trigger": true
+  },
+  {
+    "query": "promote memory from this branch before I open the PR",
+    "should_trigger": true
+  },
+  {
+    "query": "clean up the agent-memory-local notes before I remove this worktree",
+    "should_trigger": true
+  },
+  {
+    "query": "sort the old agent-memory notes, delete the stale ones and keep the useful ones",
+    "should_trigger": true
+  },
+  {
+    "query": "what in my auto memory is worth sharing with the team?",
+    "should_trigger": true
+  },
+  {
+    "query": "remember that we use npm workspaces in this repo",
+    "should_trigger": false
+  },
+  {
+    "query": "write a path-scoped rule for the css conventions in this repo",
+    "should_trigger": false
+  },
+  {
+    "query": "file a ticket for the bug I just found",
+    "should_trigger": false
+  },
+  {
+    "query": "clean up my stale git worktrees and merged branches",
+    "should_trigger": false
+  },
+  {
+    "query": "review my CLAUDE.md and shrink it",
+    "should_trigger": false
+  },
+  {
+    "query": "stress-test this plan before we start building it",
+    "should_trigger": false
+  },
+  {
+    "query": "pin down the terms in our glossary and decide whether this decision needs an ADR",
+    "should_trigger": false
+  }
+]

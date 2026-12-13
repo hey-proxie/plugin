@@ -1,0 +1,34 @@
+[
+  {
+    "query": "grill me on this plan",
+    "should_trigger": true
+  },
+  {
+    "query": "stress-test my idea for splitting the shell into two hosts before I take it to the team",
+    "should_trigger": true
+  },
+  {
+    "query": "poke holes in this design for the org switcher, ask me whatever you need to",
+    "should_trigger": true
+  },
+  {
+    "query": "interview me about the migration approach until we've settled every decision",
+    "should_trigger": true
+  },
+  {
+    "query": "file this as a ticket",
+    "should_trigger": false
+  },
+  {
+    "query": "write the linear ticket for the pagination bug",
+    "should_trigger": false
+  },
+  {
+    "query": "review this PR for clean code issues",
+    "should_trigger": false
+  },
+  {
+    "query": "what labels does the goal group in linear have?",
+    "should_trigger": false
+  }
+]

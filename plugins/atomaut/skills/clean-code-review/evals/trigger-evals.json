@@ -1,0 +1,34 @@
+[
+  {
+    "query": "can you do a clean code review on this diff?",
+    "should_trigger": true
+  },
+  {
+    "query": "is this function clean code, or is it doing too much?",
+    "should_trigger": true
+  },
+  {
+    "query": "does this class follow SOLID? it feels like it has three jobs",
+    "should_trigger": true
+  },
+  {
+    "query": "review this PR for readability and maintainability before I mark it ready",
+    "should_trigger": true
+  },
+  {
+    "query": "visually verify this PR",
+    "should_trigger": false
+  },
+  {
+    "query": "file this as a ticket",
+    "should_trigger": false
+  },
+  {
+    "query": "check the PR's CI checks",
+    "should_trigger": false
+  },
+  {
+    "query": "grill me on this plan",
+    "should_trigger": false
+  }
+]

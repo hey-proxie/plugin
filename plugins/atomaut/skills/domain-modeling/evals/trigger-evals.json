@@ -1,0 +1,34 @@
+[
+  {
+    "query": "add the term we just agreed for a discovery target to the glossary",
+    "should_trigger": true
+  },
+  {
+    "query": "is 'account' the customer or the user here? let's pin down the terminology before we go further",
+    "should_trigger": true
+  },
+  {
+    "query": "record an ADR for keeping the runtime config in the shell",
+    "should_trigger": true
+  },
+  {
+    "query": "write a GLOSSARY.md for this repo's domain language",
+    "should_trigger": true
+  },
+  {
+    "query": "file this as a ticket on foundations",
+    "should_trigger": false
+  },
+  {
+    "query": "grill me on this plan",
+    "should_trigger": false
+  },
+  {
+    "query": "review this PR for clean code issues",
+    "should_trigger": false
+  },
+  {
+    "query": "set up the eslint config for this repo",
+    "should_trigger": false
+  }
+]

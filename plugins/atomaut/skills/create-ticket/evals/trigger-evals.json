@@ -1,0 +1,114 @@
+[
+  {
+    "query": "write the linear ticket for this",
+    "should_trigger": true
+  },
+  {
+    "query": "can you raise a ticket for the pagination bug we just talked through? it resets to page 1 whenever you change the site filter",
+    "should_trigger": true
+  },
+  {
+    "query": "file this as a ticket on foundations",
+    "should_trigger": true
+  },
+  {
+    "query": "we've scoped the token rotation work enough. turn it into an epic with a child per repo",
+    "should_trigger": true
+  },
+  {
+    "query": "create a linear issue for the UI library major bump, and make sure it gets the right goal label",
+    "should_trigger": true
+  },
+  {
+    "query": "i need a ticket writing up for the session cookie thing, with proper given/when/then acceptance criteria",
+    "should_trigger": true
+  },
+  {
+    "query": "stick this on the board with the ui label and whatever project it belongs to",
+    "should_trigger": true
+  },
+  {
+    "query": "the audit turned up four things. file them",
+    "should_trigger": true
+  },
+  {
+    "query": "can you write these up as tickets? one per repo, upstream first, and flag the release step between them",
+    "should_trigger": true
+  },
+  {
+    "query": "new ticket please: the settings page loses its scroll position after a save",
+    "should_trigger": true
+  },
+  {
+    "query": "go and implement ENG-1642",
+    "should_trigger": false
+  },
+  {
+    "query": "move ENG-1642 to in review and attach the PR to it",
+    "should_trigger": false
+  },
+  {
+    "query": "audit the claude code config standardisation project against the structure guide and tell me what's missing",
+    "should_trigger": false
+  },
+  {
+    "query": "write this week's project update for the foundations board",
+    "should_trigger": false
+  },
+  {
+    "query": "review this PR and post the findings on it",
+    "should_trigger": false
+  },
+  {
+    "query": "go through the repo and work out what's actually broken before we decide what to file",
+    "should_trigger": false
+  },
+  {
+    "query": "write an RFC proposing that every remote resolves its own config at runtime",
+    "should_trigger": false
+  },
+  {
+    "query": "this repo has no eslint config yet. set one up",
+    "should_trigger": false
+  },
+  {
+    "query": "change the goal label on ENG-1644 from growth to reliability",
+    "should_trigger": false
+  },
+  {
+    "query": "reassign ENG-1643 to me and bump its priority to urgent",
+    "should_trigger": false
+  },
+  {
+    "query": "grill me on the org switcher redesign and then raise a ticket for it",
+    "should_trigger": true
+  },
+  {
+    "query": "grill ENG-1403 and attach the plan to it",
+    "should_trigger": true
+  },
+  {
+    "query": "let's stress-test the lint-staged token split and get it on the board with the plan attached",
+    "should_trigger": true
+  },
+  {
+    "query": "unattended: plan ENG-1944 into /tmp/plan-out, answering the grill yourself",
+    "should_trigger": true
+  },
+  {
+    "query": "unattended: plan ENG-1944, ENG-1945, ENG-1946 into /tmp/plan-out",
+    "should_trigger": true
+  },
+  {
+    "query": "unattended: file a ticket for the settings page losing its scroll position after a save",
+    "should_trigger": true
+  },
+  {
+    "query": "unattended: file a ticket for the token rotation work, team A11, priority high",
+    "should_trigger": true
+  },
+  {
+    "query": "grill me on whether we should split the shell into two hosts, I'm not filing anything yet",
+    "should_trigger": false
+  }
+]

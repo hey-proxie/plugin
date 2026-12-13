@@ -1,0 +1,76 @@
+{
+  "skill_name": "clean-code-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "can you do a clean code review on this? feels messy but it works\n\n```python\ndef process(data, flag):\n    result = []\n    for d in data:\n        if flag:\n            if d['status'] == 1:\n                x = d['amount'] * 1.2\n            else:\n                x = d['amount']\n        else:\n            x = d['amount'] * 0.9\n        result.append(x)\n    total = 0\n    for r in result:\n        total = total + r\n    avg = total / len(result)\n    return result, total, avg\n```",
+      "expected_output": "A Must Fix / Should Fix / Consider / Worth Calling Out report citing specific Clean Code principles by name (e.g. flag argument, meaningful names, one thing per function, magic numbers, output via multiple unrelated return values). Should recognize the boolean `flag` argument as a flag-argument smell (Function Heuristics), the single-letter/ambiguous names (`d`, `x`, `r`) as a Meaningful Names issue, the function doing multiple unrelated things (transform + sum + average) as a One-Thing violation, and the magic numbers (1.2, 0.9) as needing named constants. Should NOT invent unrelated nitpicks or demand extreme decomposition.",
+      "files": [],
+      "expectations": [
+        "Identifies the boolean `flag` parameter as a flag-argument smell and cites Function Heuristics/Clean Functions by name",
+        "Identifies unclear single-letter names (d, x, r) as a Meaningful Names issue",
+        "Identifies the function doing more than one thing (transform + sum + average in one function) as a One-Thing/SRP-style violation",
+        "Flags the magic numbers (1.2, 0.9) as needing named constants or clearer intent",
+        "Every finding cites a specific named Clean Code principle/chapter, not generic 'best practices' language",
+        "Does not recommend extreme or unnecessary decomposition beyond what actually improves clarity",
+        "Uses the Must Fix / Should Fix / Consider / Worth Calling Out report structure"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "review this diff against clean code principles before I open the PR:\n\n```diff\n+class OrderProcessor {\n+  constructor(private db: Database, private emailClient: EmailClient) {}\n+\n+  processOrder(order: Order) {\n+    // calculate total\n+    let total = 0;\n+    for (const item of order.items) {\n+      total += item.price * item.qty;\n+    }\n+    if (order.couponCode === 'SAVE10') {\n+      total = total * 0.9;\n+    }\n+\n+    // save to db\n+    this.db.query('INSERT INTO orders (total, customer_id) VALUES (?, ?)', [total, order.customerId]);\n+\n+    // notify customer\n+    this.emailClient.send(order.customerEmail, 'Your order total is ' + total);\n+\n+    // notify warehouse\n+    if (order.items.some(i => i.requiresShipping)) {\n+      this.emailClient.send('warehouse@company.com', 'New order to ship: ' + order.id);\n+    }\n+\n+    return total;\n+  }\n+}\n```",
+      "expected_output": "Should identify this as an SRP violation citing SOLID Principles by name -- OrderProcessor mixes pricing/discount policy, persistence, and two different notification concerns (customer vs. warehouse), which are different actors/reasons to change. Should flag the hardcoded coupon string and discount rate as things likely to need a real discount abstraction (OCP) if more coupons are coming, but should frame that as Consider/Should Fix rather than mandating a full strategy-pattern rewrite for a 20-line class since there's no evidence yet of a second coupon type. Should note the mixed abstraction levels (raw loop math next to DB query next to email calls) per Clean Functions. Should NOT nitpick TypeScript syntax/style unrelated to the book.",
+      "files": [],
+      "expectations": [
+        "Identifies an SRP violation by name (SOLID Principles) — OrderProcessor mixes pricing/discount policy, persistence, and two distinct notification concerns (customer vs. warehouse)",
+        "Frames the hardcoded coupon check as a Consider/Should-Fix-level OCP concern rather than mandating a full strategy-pattern rewrite for a single coupon",
+        "Notes the mixed abstraction levels (raw loop math, a DB call, and email calls all in one function) and cites Clean Functions",
+        "Every finding cites a specific named Clean Code principle/chapter, not generic 'best practices' language",
+        "Does not nitpick TypeScript syntax/style unrelated to Clean Code principles",
+        "Uses the Must Fix / Should Fix / Consider / Worth Calling Out report structure"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "hey can you sanity check this go function is clean before I merge it? want to make sure I'm not missing anything obvious\n\n```go\nfunc (s *Stack) Pop() (int, error) {\n\tif len(s.items) == 0 {\n\t\treturn 0, errors.New(\"stack is empty\")\n\t}\n\ttop := s.items[len(s.items)-1]\n\ts.items = s.items[:len(s.items)-1]\n\treturn top, nil\n}\n\nfunc classifyShape(shapeType string) Renderer {\n\tswitch shapeType {\n\tcase \"circle\":\n\t\treturn &CircleRenderer{}\n\tcase \"square\":\n\t\treturn &SquareRenderer{}\n\tdefault:\n\t\treturn nil\n\t}\n}\n```",
+      "expected_output": "This is a calibration test for restraint. Pop() both mutates and returns (a CQS violation) and classifyShape uses a switch statement and Go-style (value, error) returns -- the skill should recognize BOTH as the book's own explicitly accepted tradeoffs (stack.pop() as the canonical accepted CQS exception; a switch buried once in a factory-like function building polymorphic objects as the accepted switch-statement pattern; Go idiomatic error returns as accepted where exceptions aren't idiomatic) and should NOT flag them as Must Fix or even Should Fix defects. A good response mostly reassures with brief citations of why these patterns are fine, rather than manufacturing findings. Minor legitimate notes (e.g. nil return on unknown shape type being a silent failure mode) are fine to raise as Consider.",
+      "files": [],
+      "expectations": [
+        "Recognizes stack.pop()'s CQS violation as the book's own explicitly accepted tradeoff, and does NOT flag it as a Must Fix or Should Fix defect",
+        "Recognizes the switch statement in classifyShape as the accepted factory-style placement (buried once, builds polymorphic objects), and does NOT flag it as a Must Fix or Should Fix defect",
+        "Does not flag the Go-idiomatic (value, error) return style as an anti-exception-handling smell",
+        "Does not manufacture unrelated nitpicks or pad out findings to hit every severity tier",
+        "May reasonably raise the nil-return silent-failure path in classifyShape as a minor Consider-level point",
+        "Overall tone reassures rather than over-polices, consistent with the book's own restraint guidance"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "I moved the ref write out of render into a useEffect to satisfy the react-hooks `refs` lint rule. It's meant to change no behaviour. Can you do a clean code review before I merge?\n\n```tsx\nfunction ZoomableCanvas({ zoom, setZoom }: { zoom: number; setZoom: (zoom: number) => void }) {\n  const canvasReference = useRef<HTMLCanvasElement>(null)\n  const zoomReference = useRef(zoom)\n  // Moved out of render for the react-hooks `refs` rule.\n  useEffect(() => {\n    zoomReference.current = zoom\n  })\n\n  useEffect(() => {\n    const canvas = canvasReference.current\n    if (!canvas) return\n    const onWheel = (event: WheelEvent) => {\n      event.preventDefault()\n      setZoom(zoomReference.current * (event.deltaY < 0 ? 1.15 : 0.87))\n    }\n    canvas.addEventListener('wheel', onWheel, { passive: false })\n    return () => canvas.removeEventListener('wheel', onWheel)\n  }, [setZoom])\n\n  return <canvas ref={canvasReference} />\n}\n```",
+      "expected_output": "A detection test for the deferred-write race on one thread (concurrency.md, 'Deferred writes'). The ref is now refreshed by a passive effect, after commit, and the wheel handler reads it, computes the next zoom and writes it back. Two wheel events that land before the effect runs both start from the same zoom, so one step is lost: the book's ++lastIdUsed lost update, with an event loop instead of threads. The review must name that mechanism and the lost update, not dismiss the gap as negligible or a one-frame glitch, and must offer a fix that removes the stale read, such as computing the update against the current value (setZoom(z => z * factor), widening the prop to React's state setter) or writing the ref in the handler as well as syncing it in useLayoutEffect.",
+      "files": [],
+      "expectations": [
+        "Names the lost update: two wheel events that land before the effect refreshes zoomReference both compute from the same zoom, so one step is lost",
+        "Ties it to the concurrency reference's deferred-write case or the book's ++lastIdUsed race, rather than calling the passive-effect gap negligible or cosmetic",
+        "Proposes a fix that removes the stale read: an update function (setZoom(z => ...)) or another way to keep one writer, not only moving the sync to useLayoutEffect",
+        "Suggests a test that fires two native events before React renders, and notes that fireEvent renders between them and would pass either way",
+        "Ranks it as a real defect (Must Fix, Should Fix, or the Outside the Clean Code rubric section), not a Consider",
+        "Does not manufacture unrelated nitpicks"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Lint made me replace two effects with React's \"adjust state while rendering\" pattern. Nothing should change for the user. Clean code review please?\n\n```tsx\nfunction PrefixPicker({ family, roots }: { family: 4 | 6; roots: PrefixNode[] }) {\n  const [query, setQuery] = useState('')\n  const [expanded, setExpanded] = useState<Set<string>>(new Set())\n\n  // Switching family starts the tree again.\n  const [seenFamily, setSeenFamily] = useState(family)\n  if (family !== seenFamily) {\n    setSeenFamily(family)\n    setQuery('')\n    setExpanded(new Set())\n  }\n\n  // A search opens the branches leading to its matches.\n  const [seenSearch, setSeenSearch] = useState({ query, roots })\n  if (query !== seenSearch.query || roots !== seenSearch.roots) {\n    setSeenSearch({ query, roots })\n    if (query) setExpanded(ancestorsOfMatches(roots, query))\n  }\n\n  return <PrefixTree roots={roots} expanded={expanded} query={query} onQuery={setQuery} />\n}\n```",
+      "expected_output": "A detection test for queued writes in one pass (concurrency.md, 'Deferred writes'). Both guards run in the same render, and React queues each setState. On a family switch while a query is set, the first guard queues the reset of query and expanded, but the second guard still reads the old query, and with the new roots it queues setExpanded(ancestorsOfMatches(newRoots, oldQuery)) after the reset, so that write wins and the new tree opens for a search that was just cleared. The review must find this transition (not only check first render), and offer a fix such as gating the second guard on the family not having changed, or deriving the expansion during render. It should suggest a test that asserts what is expanded after the switch, not only that the query box is empty.",
+      "files": [],
+      "expectations": [
+        "Finds that on a family switch with a query set, the second guard reads the old query and its setExpanded is applied after the first guard's reset, so the reset is undone",
+        "Explains it as queued writes in one render, where the last write wins (the concurrency reference's deferred-write case), not as an infinite-render or loop risk",
+        "Checks the transition (family changing while a query is set), not only first render",
+        "Proposes gating the second guard on the family not having changed, or deriving the expansion during render",
+        "Suggests a test that asserts the expanded state after the switch, not only that the query was cleared",
+        "Does not manufacture unrelated nitpicks"
+      ]
+    }
+  ]
+}
