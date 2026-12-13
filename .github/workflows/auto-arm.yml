@@ -1,0 +1,165 @@
+# Turns on auto-merge for every open, non-draft, unheld pull request against `main`, so nobody arms one by hand.
+# An approving review marks a draft ready and arms it. The arming token comes from Octo STS (`.github/chainguard/auto-arm.sts.yaml`),
+# not GITHUB_TOKEN, because a merge made with GITHUB_TOKEN fires no workflow events. Only `main`'s copy of this file can mint it.
+# A `hold:` label keeps a pull request out of the merge queue.
+name: auto-arm
+
+on:
+  # Only `relay` rides this event (it runs the BRANCH'S copy of the file), see the header.
+  pull_request:
+    branches: [main]
+    # `edited` for a BASE change only (`relay`'s `if:`): a stacked pull request whose base moves to `main` once the one below it merges is armed by nothing else.
+    # `unlabeled` for a `hold:` label only (`relay`'s `if:`), see the header.
+    types: [opened, ready_for_review, reopened, synchronize, edited, unlabeled]
+  push:
+    branches: [main]
+  # #4969: an APPROVING review is the event on which a draft's wait ends. It runs the file as the PR's merge ref has it, the BRANCH'S copy, so
+  # only `relay` rides it (no mint, no policy claim) and `arm-approved` is the `workflow_dispatch` half, which runs `main`'s copy.
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number to ready (if still a draft) and arm, when it is approved. Empty runs the sweep only (#4969)"
+        required: false
+        type: string
+
+jobs:
+  arm:
+    # The sweep's own group, on the JOB: a workflow-level group would also hold `relay` and `arm-approved`, and a group keeps one running and
+    # ONE PENDING run, so a review landing while the sweep ran could replace the pending dispatch that is the whole point of this file.
+    concurrency:
+      group: auto-arm
+      cancel-in-progress: false
+    # THE SWEEP MINTS, SO IT RUNS ONLY WHERE `main`'S COPY RUNS: a `push` to `main`, and a dispatch that names no pull request (the manual kick). A `pull_request` or
+    # `pull_request_review` run is the branch's copy and would hold `id-token: write` here; a dispatch carrying a `pr` is `arm-approved`'s.
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.pr == '')
+    # It acts on pull requests other than the one whose event woke it, and gates nothing (`main` requires `gate` only),
+    # so a failure is an annotation and never a red check charged to a diff that did not earn it.
+    continue-on-error: true
+    # The job's own `GITHUB_TOKEN` holds only what the job itself needs: the OIDC request Octo STS needs (`id-token: write`).
+    # The writes come from the minted token, whose grant is `auto-arm.sts.yaml`'s.
+    permissions:
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mint the arming token (Octo STS, `auto-arm.sts.yaml`), with no fallback to GITHUB_TOKEN
+        id: octo-sts
+        uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
+        with:
+          scope: ${{ github.repository }}
+          identity: auto-arm
+      - name: Arm every open, non-draft, unheld pull request against main that nothing has armed
+        env:
+          GH_TOKEN: ${{ steps.octo-sts.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # `--limit 200` and not the default 30: a list that silently stops at 30 is a sweep that quietly arms 30.
+          # The selection: non-draft, not already armed, and no `hold:` label (a hold is a hold, whoever put it there). It is inline,
+          # with no checkout: a job with no checkout has nothing of the pull request to run.
+          numbers=$(gh pr list --state open --base main --limit 200 \
+            --json number,isDraft,labels,autoMergeRequest | jq -r '
+              .[]
+              | select(.isDraft == false and .autoMergeRequest == null and ([.labels[].name | startswith("hold:")] | any | not))
+              | .number')
+          failed=0
+          for n in $numbers; do
+            if gh pr merge --auto --merge "$n"; then
+              echo "ARMED #$n"
+            else
+              echo "::error::could not arm #$n"
+              failed=1
+            fi
+          done
+          [ -n "$numbers" ] || echo "nothing to arm: every open, non-draft, unheld pull request is already armed"
+          exit "$failed"
+
+  #
+  # TWO JOBS, BECAUSE THE EVENT RUNS THE BRANCH'S FILE. `relay` is the only job `pull_request` and `pull_request_review` run: it holds `actions: write` on
+  # `GITHUB_TOKEN`, mints nothing and sends the PR number to `main`'s copy (`gh workflow run --ref main`; a dispatch made with `GITHUB_TOKEN` is
+  # one of the two events that DOES start a run). A branch that edits `relay` gains nothing it did not have: any branch workflow could already
+  # dispatch. `arm-approved` then runs as `workflow_dispatch` on `refs/heads/main`, which `auto-arm.sts.yaml` accepts
+  # (`event_name: push|workflow_dispatch`), so the policy gains no claim and the `job_workflow_ref` binding is untouched.
+  #
+  # THE DISPATCH IS NOT TRUSTED FOR THE DECISION. `arm-approved` re-reads the PR as the minted token and acts only on `reviewDecision ==
+  # APPROVED` (what branch protection itself waits on), an open PR against `main`, a head in this repository and no `hold:` label. A held,
+  # forked, closed, CHANGES_REQUESTED or already-armed pull request is left untouched: nothing marks it ready either.
+  relay:
+    # REVIEW: an APPROVED review only; CHANGES_REQUESTED and COMMENTED do nothing, nor does a base other than `main` (`pull_request_review` has no
+    # `branches:` filter). PULL REQUEST: not a draft (an approved draft is handed over by its approval), `edited` only for a base change, `unlabeled`
+    # only for a `hold:` label. Either way a fork's head does nothing: its run gets a read-only token, and a fork's change is armed by a maintainer.
+    # A pull-request event that DEPENDABOT started is relayed like any other: its run may get a read-only token that cannot dispatch, which shows as a failed
+    # `relay` run and nothing else (`gate` does not wait for it). `dependabot-auto.yml`'s `approve` job hands those pull requests to `arm-approved` too.
+    # The event name is checked first, as `github.event.pull_request` is null on any other event and `null == false` is TRUE in an Actions expression.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && (
+        (github.event_name == 'pull_request_review' && github.event.review.state == 'approved' && github.event.pull_request.base.ref == 'main')
+        || (github.event_name == 'pull_request' && github.event.pull_request.draft == false
+            && (github.event.action != 'edited' || github.event.changes.base != null)
+            && (github.event.action != 'unlabeled' || startsWith(github.event.label.name, 'hold:'))))
+    # ONE RELAY PER PULL REQUEST, THE NEWEST: a burst of pushes or label changes cancels the runs it supersedes. Cancelling one loses nothing, because the run
+    # left standing dispatches too, and `arm-approved` decides from its own read of the pull request at that moment, not from the event that relayed it.
+    concurrency:
+      group: auto-arm-relay-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hand the pull request to `main`'s copy of this workflow, which arms it only if it is approved and unheld (#4969)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          # `main` declares no `pr` input until this change has landed, and GitHub then answers 422 "Unexpected inputs provided": there is
+          # nothing to hand the number to yet, which is not this pull request's failure. Any OTHER refusal stays red.
+          if ! out=$(gh workflow run auto-arm.yml --repo "$REPOSITORY" --ref main -f pr="$PULL_REQUEST" 2>&1); then
+            case "$out" in
+              *"Unexpected inputs provided"*) echo "::notice::main's copy of auto-arm.yml declares no pr input yet, so there is nothing to hand #${PULL_REQUEST} to"; exit 0 ;;
+            esac
+            echo "$out" >&2
+            exit 1
+          fi
+
+  arm-approved:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.pr != ''
+    permissions:
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mint the arming token (Octo STS, `auto-arm.sts.yaml`), with no fallback to GITHUB_TOKEN
+        id: octo-sts
+        uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
+        with:
+          scope: ${{ github.repository }}
+          identity: auto-arm
+      - name: Mark an approved draft ready and arm it -- unless held, forked, closed or not against main (#4969)
+        env:
+          GH_TOKEN: ${{ steps.octo-sts.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.inputs.pr }}
+        run: |
+          case "$PULL_REQUEST" in ''|*[!0-9]*) echo "::error::AUTO-ARM: pr input '$PULL_REQUEST' is not a pull request number"; exit 1;; esac
+          # An approval is readable a moment after the review event, so a dispatch that outruns it asks again before it refuses.
+          for attempt in 1 2 3; do
+            pr=$(gh pr view "$PULL_REQUEST" --json state,baseRefName,isCrossRepository,reviewDecision,isDraft,labels,autoMergeRequest)
+            [ "$(jq -r .reviewDecision <<<"$pr")" = APPROVED ] && break
+            sleep 5
+          done
+          verdict=$(jq -r '
+            [.labels[].name | select(startswith("hold:"))] as $holds
+            | if .state != "OPEN" then "skip: the pull request is " + .state
+              elif .baseRefName != "main" then "skip: its base is " + .baseRefName + ", not main"
+              elif .isCrossRepository then "skip: its head is in a fork"
+              elif .reviewDecision != "APPROVED" then "skip: reviewDecision is \(.reviewDecision | if . == "" then "empty" else . end), not APPROVED"
+              elif ($holds | length) > 0 then "skip: held by " + ($holds | join(", "))
+              elif .isDraft then "ready"
+              elif .autoMergeRequest != null then "skip: already armed"
+              else "arm" end' <<<"$pr")
+          case "$verdict" in
+            skip:*) echo "AUTO-ARM: leaving #${PULL_REQUEST} in ${GH_REPO} untouched -- ${verdict#skip: }"; exit 0;;
+            ready) echo "AUTO-ARM: #${PULL_REQUEST} is an approved draft: marking it ready"; gh pr ready "$PULL_REQUEST";;
+          esac
+          gh pr merge --auto --merge "$PULL_REQUEST"
+          echo "ARMED #${PULL_REQUEST}"
