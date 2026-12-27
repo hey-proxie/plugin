@@ -124,8 +124,9 @@ When the work names an existing ticket, attach the plan to it instead of to a ne
   call takes. The default leaves out the attachments, so name what you read:
   `selectByType: {Issue: {identifier: true, title: true, description: true, statusType: true,
   team: true, project: true, projectMilestone: true, labels: true, parentIssue: true,
-  attachments: true, url: true}}`. To read an attached file, pass its `url` to `ReadFile` as
-  `assetUrl`.
+  priority: true, documents: true, attachments: true, url: true}}`. To read an attached file, pass
+  its `url` to `ReadFile` as `assetUrl`. A long file comes in parts, so read on with
+  `range: {cursor}` while the answer gives a next cursor.
 - Leave its title, description, labels and assignee as they are.
 - Still run Step 4. For a story, task or bug, skip Steps 5 to 9. For an epic, the ticket is the
   parent: run Steps 5 to 9 for each child only, as Step 9 describes. The parent's plan attaches to

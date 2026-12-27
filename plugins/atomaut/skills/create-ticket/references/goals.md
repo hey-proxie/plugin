@@ -5,7 +5,7 @@ single-select, so Linear refuses a second Goal on one ticket.
 
 This file holds the procedure for picking one, not the list. Step 7 reads the list from the live
 workspace with `ListIssueLabels` (`view: {type: "Team", team: {id}}`, `includeGroups: true`,
-`select: {name: true, description: true, group: true}`, reading further pages while `page.hasMore`
+`select: {name: true, description: true, group: true, isGroup: true}`, reading further pages while `page.hasMore`
 is true): the Goal labels are the entries whose `group` is `Goal`. Where Linear has a description on
 a Goal label, that is what the goal means. Read it there rather than guessing from the name.
 

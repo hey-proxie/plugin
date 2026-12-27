@@ -81,14 +81,15 @@ assert_phrases() {
     '`content`' \
     '`view: {type: "Team", team: {id: <team UUID>}}`' \
     '`includeGroups: true`' \
-    '`select: {name: true, description: true, group: true}`' \
+    '`select: {name: true, description: true, group: true, isGroup: true}`' \
+    'Never apply an entry whose `isGroup` is true' \
     'entries whose `group` is `Goal`' \
-    'while `page.hasMore` is true' 'before you say a label is missing'
+    'Read further pages with `skip` while `page.hasMore` is true, and read every page before you say a label is missing'
 }
 
 @test "goals.md reads the Goal group and the parent with the new tools" {
   assert_phrases "$(tr '\n' ' ' <"$goals")" \
-    '`select: {name: true, description: true, group: true}`' '`group` is `Goal`' \
+    '`select: {name: true, description: true, group: true, isGroup: true}`' '`group` is `Goal`' \
     'while `page.hasMore` is true' '`RetrieveEntities`'
 }
 
@@ -100,7 +101,7 @@ assert_phrases() {
 
 @test "Step 9 files with no assignee when GetCurrentUser is refused, and says so" {
   assert_phrases "$(section '## Step 9: File it' "$skill")" \
-    '`GetCurrentUser`' 'refused or fails' 'file the ticket with no assignee' 'the report says so'
+    '`GetCurrentUser`' 'refused or fails' 'may refuse it, file the ticket with no assignee, and the report says so'
 }
 
 @test "Step 9 finds a named assignee by profile URL, which RetrieveEntities takes and a name is not" {
@@ -110,7 +111,8 @@ assert_phrases() {
 
 @test "Step 11 reads each ticket back, naming the fields it reports" {
   assert_phrases "$(section '## Step 11: Confirm from the response' "$skill")" \
-    '`RetrieveEntities`' 'team, project, labels, status, assignee, attachments and url'
+    '`RetrieveEntities`' \
+    'team, project, projectMilestone, parentIssue, relations, priority, labels, status, assignee, attachments and url'
 }
 
 @test "an existing ticket is read by key, with its UUID and its attachments asked for by name" {
@@ -120,7 +122,7 @@ assert_phrases() {
     '`entities: [{type: "Issue", id: "ENG-123"}]`' 'its `id` is the UUID' \
     '`selectByType: {Issue:' 'attachments: true' \
     '**replace** them' '`DeleteAttachment`' '`attachment: {id}`' 'not the stored file' \
-    '`ReadFile`' '`assetUrl`'
+    '`ReadFile`' '`assetUrl`' 'priority: true, documents: true' '`range: {cursor}`'
 }
 
 @test "the upload sends the issue's UUID, and the title only when it creates the attachment" {

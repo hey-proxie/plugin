@@ -246,7 +246,7 @@ type `Project`, selecting `content`, the full text. If nothing fits even then, l
 unset and say so. Do not invent a project or guess.
 
 Call `ListIssueLabels` with `view: {type: "Team", team: {id: <team UUID>}}`, `includeGroups: true`,
-`select: {name: true, description: true, group: true}` and `limit: 50`. Read further pages with
+`select: {name: true, description: true, group: true, isGroup: true}` and `limit: 50`. Read further pages with
 `skip` while `page.hasMore` is true, and read every page before you say a label is missing: a label
 on a later page would look like a retired one. The answer covers every label decision below. The
 Goal labels are the entries whose `group` is `Goal`. `group` is returned only because `select`
@@ -259,7 +259,8 @@ drifted or retired label fails the whole `CreateIssue` call, and this is the one
 skip, so it is the one worth verifying rather than assuming. If the team has no `Goal` group at all,
 skip the label and say so in the report.
 
-Add `ui` for UI work, and any other returned label that clearly applies. Labels in one group are
+Add `ui` for UI work, and any other returned label that clearly applies. Never apply an entry whose
+`isGroup` is true: it is the group itself, not a label. Labels in one group are
 mutually exclusive: two children of one group fail the create with "Only one label in a group can
 be applied to an issue."
 
@@ -315,7 +316,8 @@ form changes this step only as "An unattended create" above lists.
 ## Step 11: Confirm from the response
 
 Read each ticket back with `RetrieveEntities`, naming in `selectByType` its identifier, title,
-team, project, labels, status, assignee, attachments and url. Do not restate what you asked for: a
+team, project, projectMilestone, parentIssue, relations, priority, labels, status, assignee,
+attachments and url. Do not restate what you asked for: a
 field the server dropped looks identical to one that stuck unless you check.
 
 Report the key, the URL, the team, the project (or "none matched"), and the label set the response
