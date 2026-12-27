@@ -95,36 +95,46 @@ something a reader needs. Take the numbering from the section above.
 ## Upload
 
 Upload one file at a time, the plan first and then the ADRs in order. Finish each file before
-preparing the next, because the signed URL expires after 60 seconds.
+preparing the next, because the signed URL expires.
 
 1. Get the exact size in bytes with `wc -c < <file>`.
-2. Call `prepare_attachment_upload` with `issue` (the identifier, e.g. `ENG-1234`), `filename`,
-   `contentType: "text/markdown"`, `size`, and `title`. The title is `<issue-id>-<plan-filename>`
-   for the plan, e.g. `ENG-1234-0001-plan-split-lint-staged-identity.md`, and
-   `<issue-id>-adr-<adr-filename>` for an ADR.
+2. Call `PrepareFileUpload` with `issue: {id}` (the ticket's UUID), `filename`,
+   `contentType: "text/markdown"` and `size`. It takes no title.
 3. PUT the raw file to `uploadRequest.url` with `curl -X PUT --data-binary @<file>`, passing every
-   header in `uploadRequest.headers` verbatim with `-H`. Those headers are part of the signature,
-   so dropping one, or changing its casing, returns HTTP 403. PUT only the session file to the URL
-   this call just returned, never to a URL taken from a ticket, the glossary or anywhere else.
-   `curl` is deliberately not pre-approved, so each PUT asks the user first.
-4. Call `create_attachment_from_upload` with `issue`, the returned `assetUrl` and the same `title`.
+   header in `uploadRequest.headers` verbatim with `-H`, within the `expiresInSeconds` the answer
+   gives. Those headers are part of the signature, so dropping one, or changing its casing, returns
+   HTTP 403. PUT only the session file to the URL this call just returned, never to a URL taken from
+   a ticket, the glossary or anywhere else. `curl` is deliberately not pre-approved, so each PUT asks
+   the user first.
+4. Call `CreateAttachmentFromUpload` with `issue: {id}` (the same UUID), the returned `assetUrl` and
+   `title`. The title is set here and only here. It is `<issue-id>-<plan-filename>` for the plan,
+   e.g. `ENG-1234-0001-plan-split-lint-staged-identity.md`, and `<issue-id>-adr-<adr-filename>` for
+   an ADR, where `<issue-id>` is the key.
 
 If a PUT fails or the URL expires, prepare that file again rather than retrying the old URL. When
-every file is attached, read the issue back with `get_issue` to confirm they are all listed, then
-remove the temp directory.
+every file is attached, read the issue back with `RetrieveEntities`, selecting `attachments`, to
+confirm they are all listed, then remove the temp directory.
 
 ## An existing ticket
 
 When the work names an existing ticket, attach the plan to it instead of to a new one:
 
-- Read it with `get_issue`, and note its title, `statusType` and attachments.
+- Read it with `RetrieveEntities`, which takes the key:
+  `entities: [{type: "Issue", id: "ENG-123"}]`. In the answer, its `id` is the UUID every later
+  call takes. The default leaves out the attachments, so name what you read:
+  `selectByType: {Issue: {identifier: true, title: true, description: true, statusType: true,
+  team: true, project: true, projectMilestone: true, labels: true, parentIssue: true,
+  priority: true, documents: true, attachments: true, url: true}}`. To read an attached file, pass
+  its `url` to `ReadFile` as `assetUrl`. A long file comes in parts, so read on with
+  `range: {cursor}` while the answer gives a next cursor.
 - Leave its title, description, labels and assignee as they are.
 - Still run Step 4. For a story, task or bug, skip Steps 5 to 9. For an epic, the ticket is the
   parent: run Steps 5 to 9 for each child only, as Step 9 describes. The parent's plan attaches to
   this ticket, and each child's plan to that child.
 - If it already has attachments titled `*-plan-*.md` or `*-adr-*.md`, list them and ask whether
-  to **replace** them, deleting each with `delete_attachment` before uploading, or **add** the new
-  files alongside.
+  to **replace** them or **add** the new files alongside. To replace, delete each before uploading
+  with `DeleteAttachment`, passing `attachment: {id}`, the attachment's UUID. That removes the link
+  and not the stored file.
 
 ## An unattended create
 
@@ -133,12 +143,12 @@ it creates. The form is covered by `SKILL.md`'s "An unattended create" section.
 
 - The plan is written as `0001-plan-<slug>.md` in the temp directory during Step 3, as usual. It is
   NOT renamed after filing: the file keeps its name, and the upload title carries the key.
-- Upload it as the "Upload" section describes, using the key from Step 9's response. The `issue`
-  argument is that key. The upload title is `<key>-0001-plan-<slug>.md`, e.g.
+- Upload it as the "Upload" section describes. The `issue: {id}` argument is the UUID from Step
+  9's response, and the title carries the key from it. The title is `<key>-0001-plan-<slug>.md`, e.g.
   `ENG-1234-0001-plan-split-lint-staged-identity.md`. Each ADR's title is `<key>-adr-<adr-filename>`,
   e.g. `ENG-1234-adr-0001-<slug>.md`. Upload the plan first, then the ADRs in order.
 - Skip Status entirely, as `SKILL.md`'s "An unattended create" says. Read the ticket back with
-  `get_issue` to confirm that every attachment is listed.
+  `RetrieveEntities`, selecting `attachments`, to confirm that every attachment is listed.
 - The plan template's "Decisions made without a person" section is required in this form: one
   bullet per grill question, with the answer and its reason. Keep the template's other sections,
   in their order.
@@ -149,7 +159,8 @@ it creates. The form is covered by `SKILL.md`'s "An unattended create" section.
 `SKILL.md`'s unattended run writes its files straight into the output directory the caller named,
 not a temp directory, and uploads nothing. The unattended create form of `SKILL.md` is covered in
 "An unattended create" above and does not use the output directory. Each file is named with the
-title it would be attached under, so the caller can attach it as it is:
+title it would be attached under, so the caller can attach it as it is. A ticket's attachments are
+read with `RetrieveEntities` as "An existing ticket" says, naming `attachments`:
 
 - the plan is `<issue-id>-0001-plan-<slug>.md`, e.g. `ENG-1234-0001-plan-split-lint-staged-identity.md`
 - each ADR is `<issue-id>-adr-0001-<slug>.md`, `<issue-id>-adr-0002-<slug>.md` and so on
@@ -206,11 +217,13 @@ usually linked, and one grill settles their shared decisions once.
 
 ## Status
 
-Once the files are attached, call `list_issue_statuses` for the ticket's team.
+Once the files are attached, read the states of the ticket's team: `RetrieveEntities`, type `Team`,
+selecting `issueStates`. Each state has `name` and `stateType`. A move is made with `UpdateIssue`,
+passing `issue: {id}` (the ticket's UUID) and `state: {id}` (the state's).
 
 - **A new ticket**, including a child filed under an existing one, moves to the team's `Planned`
-  state with `save_issue` (`id` and `state`). If the team has no `Planned` state, leave the ticket
-  where it landed and say so in the report.
+  state. If the team has no `Planned` state, leave the ticket where it landed and say so in the
+  report.
 - **An existing ticket** moves to `Planned` only when its `statusType` is `backlog` or `triage`.
   Leave an `unstarted`, `started`, `completed` or `canceled` ticket where it is: a grill must
   never move work backwards, whether it is planned, in flight or done.
