@@ -7,8 +7,8 @@ The format itself is in [`ticket-format.md`](./ticket-format.md).
 
 ## Structure
 
-Create one epic, then one child story per repo, parented to it with `save_issue`'s `parentId` field. Create the
-epic first, so the children have something to attach to.
+Create one epic, then one child story per repo, parented to it with `CreateIssue`'s `parent: {id}` field. Create the
+epic first, so the children have its UUID to attach to.
 
 Each child gets its own plan, and an acceptance criterion for each epic decision that binds it.
 [`plan-attachment.md`](./plan-attachment.md) says how. A child is often picked up without its epic being read.
@@ -39,8 +39,9 @@ group and each test suite with the engineers who own the feature under test.
 Do not create tickets in another team's name. They own their board.
 
 1. Call the dependency out once, at the epic level.
-2. Add the relation on the specific story, pointing at their real issue: `blockedBy` for a hard dependency,
-   `relatedTo` for a soft one. Both are append-only, so they never clear an existing relation.
+2. Add the relation on the specific story, pointing at their real issue by its UUID: `{isBlockedBy: <uuid>}` for a
+   hard dependency, `{isRelatedTo: <uuid>}` for a soft one. Both go in `CreateIssue`'s `relationships`, or in
+   `UpdateIssue`'s `issueRelations` for a story already filed. Neither clears an existing relation.
 3. Never auto-notify. Offer to draft a heads-up for their lead instead, and let a person send it.
 
 ## Linear hygiene

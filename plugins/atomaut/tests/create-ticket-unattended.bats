@@ -13,8 +13,8 @@ setup() {
   done
 }
 
-@test "SKILL.md allowed-tools names mcp__linear__save_issue" {
-  awk 'NR > 1 && /^---$/ { exit } NR > 1' "$skill_dir/SKILL.md" | grep -qxF "  - mcp__linear__save_issue"
+@test "SKILL.md allowed-tools names mcp__linear__CreateIssue" {
+  awk 'NR > 1 && /^---$/ { exit } NR > 1' "$skill_dir/SKILL.md" | grep -qxF "  - mcp__linear__CreateIssue"
 }
 
 @test "plan-attachment.md has the unattended create section and the decisions section" {

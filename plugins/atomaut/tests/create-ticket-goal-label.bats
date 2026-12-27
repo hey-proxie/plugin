@@ -27,7 +27,7 @@ setup() {
 
 @test "SKILL.md Step 7 reads the Goal group live and checks the chosen name verbatim" {
   local phrase
-  for phrase in "The Goal label is mandatory on every ticket" "includeGroups: true" "under the \`Goal\` parent" "references/goals.md"; do
+  for phrase in "The Goal label is mandatory on every ticket" "includeGroups: true" "in the \`Goal\` group" "references/goals.md"; do
     grep -qF "$phrase" "$skill_dir/SKILL.md" || { echo "missing: $phrase"; return 1; }
   done
 }

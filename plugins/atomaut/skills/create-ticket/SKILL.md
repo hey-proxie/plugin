@@ -2,30 +2,30 @@
 name: create-ticket
 description: Grill a piece of work until every decision is settled, then file it as a well-formed Linear ticket with the agreed plan attached, resolving the team, project and mandatory Goal label from the live workspace, and writing to the team's gold standard (Epic/Story/Task tiers, Given/When/Then acceptance criteria, explicit out-of-scope). Use for "write the Linear ticket for this", "file this as a ticket", "raise a ticket for the work we just scoped", "grill this and raise a ticket", "grill ENG-123 and attach the plan", or as the create step of an audit-repo or scope-then-file workflow. Also runs unattended for a ticket-board worker ("unattended: plan ENG-123 into <dir>"), answering its own grill and writing an existing ticket's plan to files, and, as an unattended create, runs unattended to file a new ticket when the request says "unattended" and describes new work. The grill always runs first. It does NOT implement anything, review a PR, or decide a product direction the person reserved.
 allowed-tools:
-  - mcp__claude_ai_Linear__save_issue
-  - mcp__claude_ai_Linear__list_teams
-  - mcp__claude_ai_Linear__get_team
-  - mcp__claude_ai_Linear__list_projects
-  - mcp__claude_ai_Linear__get_project
-  - mcp__claude_ai_Linear__list_issue_labels
-  - mcp__claude_ai_Linear__get_issue
-  - mcp__claude_ai_Linear__list_issue_statuses
-  - mcp__claude_ai_Linear__prepare_attachment_upload
-  - mcp__claude_ai_Linear__create_attachment_from_upload
-  - mcp__claude_ai_Linear__get_attachment
-  - mcp__claude_ai_Linear__delete_attachment
-  - mcp__linear__save_issue
-  - mcp__linear__list_teams
-  - mcp__linear__get_team
-  - mcp__linear__list_projects
-  - mcp__linear__get_project
-  - mcp__linear__list_issue_labels
-  - mcp__linear__get_issue
-  - mcp__linear__list_issue_statuses
-  - mcp__linear__prepare_attachment_upload
-  - mcp__linear__create_attachment_from_upload
-  - mcp__linear__get_attachment
-  - mcp__linear__delete_attachment
+  - mcp__claude_ai_Linear__RetrieveEntities
+  - mcp__claude_ai_Linear__DescribeEntityTypes
+  - mcp__claude_ai_Linear__CreateIssue
+  - mcp__claude_ai_Linear__UpdateIssue
+  - mcp__claude_ai_Linear__ListTeams
+  - mcp__claude_ai_Linear__ListProjects
+  - mcp__claude_ai_Linear__ListIssueLabels
+  - mcp__claude_ai_Linear__GetCurrentUser
+  - mcp__claude_ai_Linear__PrepareFileUpload
+  - mcp__claude_ai_Linear__CreateAttachmentFromUpload
+  - mcp__claude_ai_Linear__ReadFile
+  - mcp__claude_ai_Linear__DeleteAttachment
+  - mcp__linear__RetrieveEntities
+  - mcp__linear__DescribeEntityTypes
+  - mcp__linear__CreateIssue
+  - mcp__linear__UpdateIssue
+  - mcp__linear__ListTeams
+  - mcp__linear__ListProjects
+  - mcp__linear__ListIssueLabels
+  - mcp__linear__GetCurrentUser
+  - mcp__linear__PrepareFileUpload
+  - mcp__linear__CreateAttachmentFromUpload
+  - mcp__linear__ReadFile
+  - mcp__linear__DeleteAttachment
   - Skill
   - Agent
   - Read
@@ -49,10 +49,18 @@ server on the instance's own key, which the atomaut board's writer uses. The ski
 whichever the session has. If neither is available, stop and say so, and never invent a ticket ID.
 The interactive form may instead draft the ticket for a person to file.
 
-There is no `create_issue` on either server. `save_issue` both creates and updates, and creates
-when `id` is omitted. There is no retry-safe redo: `save_issue` with no `id` always creates. If a
-call appears to fail with a timeout or an ambiguous error, check whether it actually succeeded
-before retrying, because a retry on top of a silent success mints a duplicate ticket.
+`CreateIssue` creates a ticket and `UpdateIssue` changes one. There is no retry-safe redo:
+`CreateIssue` always creates. If a call appears to fail with a timeout or an ambiguous error, check
+whether it actually succeeded before retrying, because a retry on top of a silent success mints a
+duplicate ticket.
+
+Inputs take UUIDs, while people use keys such as `ENG-123`. Before a call that needs a ticket's
+UUID, read it from the key with `RetrieveEntities`. `CreateIssue` returns both, so a new ticket
+needs no lookup. Titles, file names and the report use the key.
+
+`RetrieveEntities` returns summary fields unless `selectByType` names others, and a selection
+replaces that default, so a call names every field it reads. `DescribeEntityTypes` lists the field
+names. An entity it cannot find is left out of the answer with no error.
 
 ## Teams: resolve, never hardcode
 
@@ -116,7 +124,7 @@ in plain text.
     nobody. The plan has a "Decisions made without a person" section: one bullet per grill question,
     with the answer and its reason.
   - **Step 6** takes the team from the caller's brief: a named team, else the parent's team. It asks
-    nobody. If the brief names no team and `list_teams` does not leave exactly one non-retired team,
+    nobody. If the brief names no team and `ListTeams` does not leave exactly one non-retired team,
     the run ends before Step 9 with a needs-human outcome saying so. Nothing is filed. A named team
     that does not resolve ends the run the same way.
   - **Steps 7 and 8** run as written, with the form's choices (project, goal, priority, parent) as
@@ -131,7 +139,7 @@ in plain text.
     into its needs-human outcome. Any other question is settled by the grill, as above. A brief
     too thin to name any work to grill is a failure, not an item of the list: the report says what
     the brief lacks and nothing is filed, so Step 1's request for more detail takes this route.
-  - **Step 11** reports every key created, its URL, and the attachments read back from `get_issue`,
+  - **Step 11** reports every key created, its URL, and the attachments read back with `RetrieveEntities`,
     so the caller can write the keys into its outcome.
 
 ## Step 1: Get the work, and spot an existing ticket
@@ -203,45 +211,53 @@ Examples:
 
 ## Step 6: Resolve the team
 
-Call `list_teams`. Match the work to a team from what it returns, and confirm the choice with the
-caller before filing, because a ticket on the wrong board is worse than a question. If the caller
-named a team, resolve that name with `get_team` rather than assuming its ID.
+Call `ListTeams`. It leaves retired teams out unless `includeRetired` is set, so leave that unset,
+and never use a team whose `retired` is true. It returns 25 teams by default and 50 at most: read
+further pages with `skip` while `page.hasMore` is true. Match the work to a team from what it
+returns, and confirm the choice with the caller before filing, because a ticket on the wrong board
+is worse than a question. If the caller named a team, pass the name or key as `query` rather than
+assuming its ID. `query` matches a substring, so check that the returned name or key is the one
+asked for.
 
-Discard any team carrying `retiredAt`. Hold the returned `id` and use it for every call from here
-on. An ID survives a rename, a name does not. If `save_issue` later rejects the team, re-run
-`list_teams` rather than guessing a name variant.
+Hold the returned `id` and use it for every call from here on. An ID survives a rename, a name does
+not. If `CreateIssue` later rejects the team, re-run `ListTeams` rather than guessing a name
+variant.
 
 ## Step 7: Resolve the project and labels
 
 If the caller asks for the new ticket to be filed like another, as in "file it like ENG-123" or
-"copy the labels from ENG-123", read that ticket with `get_issue` and take its project and labels,
-except its Goal label, which describes that ticket's work rather than this one. Resolve the
-Goal label fresh below either way. This files a new ticket. A ticket named to be grilled is Step
-1's existing-ticket path, which files nothing except the children of an epic.
+"copy the labels from ENG-123", read that ticket with `RetrieveEntities`, selecting `project` and
+`labels`, and take its project and labels, except its Goal label, which describes that ticket's
+work rather than this one. Resolve the Goal label fresh below either way. This files a new ticket.
+A ticket named to be grilled is Step 1's existing-ticket path, which files nothing except the
+children of an epic.
 
-Otherwise call `list_projects` with `team` set to the ID from Step 6 and
-`fields: ["id", "name", "summary", "status"]`. The default response is far larger than this needs.
+Otherwise call `ListProjects` with `view: {type: "Team", teamId: <team UUID>}` (the ID from Step 6),
+`filter: {"statusType": {"$not": ["completed", "canceled"]}}`,
+`select: {name: true, description: true, status: true}` and `limit: 50`, and read further pages with
+`skip` while `page.hasMore` is true.
 
-**Discard any project whose `status.type` is `completed` or `canceled` before matching.**
-`list_projects` cannot exclude them server-side: `state` takes one value rather than an exclusion
-set, and `includeArchived: false` does not cover a project that finished normally. Skipping this
-is a real failure mode. Teams keep finished projects in the list, and a completed "Frontend
-Platform" project describing the shell, shared components and deployment is a strong false match
-for exactly this kind of work.
+**Keep that filter.** Teams keep finished projects in the list, and a completed "Frontend Platform"
+project describing the shell, shared components and deployment is a strong false match for exactly
+this kind of work.
 
-If no `summary` matches confidently, call `get_project` on the top one or two candidates for the
-full `description`. If nothing fits even then, leave the project unset and say so. Do not invent a
-project or guess.
+If no `description` matches confidently, call `RetrieveEntities` on the top one or two candidates,
+type `Project`, selecting `content`, the full text. If nothing fits even then, leave the project
+unset and say so. Do not invent a project or guess.
 
-Call `list_issue_labels` scoped to the team ID once, with `includeGroups: true`. It covers every
-label decision below. The Goal labels are the entries whose `parent` is `Goal`.
+Call `ListIssueLabels` with `view: {type: "Team", team: {id: <team UUID>}}`, `includeGroups: true`,
+`select: {name: true, description: true, group: true}` and `limit: 50`. Read further pages with
+`skip` while `page.hasMore` is true, and read every page before you say a label is missing: a label
+on a later page would look like a retired one. The answer covers every label decision below. The
+Goal labels are the entries whose `group` is `Goal`. `group` is returned only because `select`
+names it.
 
 **The Goal label is mandatory on every ticket**, whatever its type or priority. Pick exactly one by
 the procedure in [`references/goals.md`](references/goals.md), and **confirm the chosen name
-appears verbatim in what `list_issue_labels` returned**, under the `Goal` parent, before using it. A
-drifted or retired label name fails the whole `save_issue` call, and this is the one label no
-ticket may skip, so it is the one worth verifying rather than assuming. If the team has no `Goal`
-group at all, skip the label and say so in the report.
+appears verbatim in what `ListIssueLabels` returned**, in the `Goal` group, before using it. A
+drifted or retired label fails the whole `CreateIssue` call, and this is the one label no ticket may
+skip, so it is the one worth verifying rather than assuming. If the team has no `Goal` group at all,
+skip the label and say so in the report.
 
 Add `ui` for UI work, and any other returned label that clearly applies. Labels in one group are
 mutually exclusive: two children of one group fail the create with "Only one label in a group can
@@ -264,21 +280,31 @@ that includes each decision in the parent's plan that binds the child, as `ticke
 
 ## Step 9: File it
 
-Call `save_issue`, omitting `id`, with the team ID from Step 6, the title from Step 5, the
-description from Step 8, the project and full label set from Step 7, and `assignee: "me"` unless
-the caller named someone else. `labels` replaces the whole set, so send everything in one call.
+Call `CreateIssue` with `team: {id}` (the ID from Step 6), the title from Step 5, the description
+from Step 8, `project: {id}` and the full label set from Step 7 as `labels: [{id}]`, and
+`assignee: {id}`. Each `{id}` is a UUID. Send everything in one call.
 
-For an epic, create the parent first, then each child with `parentId` set to the parent's
-identifier, in the order `multi-repo-tickets.md` gives. Use `blockedBy` for a hard dependency
-between children and `relatedTo` for a soft one. Never file on another team's board. The
-parent's plan attaches to the parent, and each child's plan attaches to that child. The unattended
-create form changes this step only as "An unattended create" above lists.
+The assignee is the person running the skill, unless the caller named someone else.
 
-For an existing ticket that Step 4 made an epic, file only the children, with `parentId` set to
-that ticket, and leave the ticket's own fields unchanged. The parent's plan still attaches to that
-ticket in Step 10, and each child's plan to its child. Start each child from the existing ticket's
-team, project and milestone. Still confirm the team as Step 6 says, and resolve each child's own
-labels in Step 7, Goal included.
+- **Yourself:** `GetCurrentUser` gives the UUID. If that call is refused or fails, as a board's host
+  may refuse it, file the ticket with no assignee, and the report says so.
+- **Someone else:** `RetrieveEntities`, type `User`, takes their profile URL,
+  `https://linear.app/<workspace>/profiles/<display name>`, but not a bare name. `<workspace>` is
+  the part after `linear.app/` in any ticket's URL. If you have neither the URL nor the display
+  name, or nothing comes back, ask the caller. With nobody to ask, file the ticket with no
+  assignee, and the report says so.
+
+For an epic, create the parent first, then each child with `parent: {id}` set to the parent's UUID,
+in the order `multi-repo-tickets.md` gives. Put relations in `relationships`, a list:
+`{isBlockedBy: <uuid>}` for a hard dependency and `{isRelatedTo: <uuid>}` for a soft one. Never file
+on another team's board. The parent's plan attaches to the parent, and each child's plan attaches to
+that child. The unattended create form changes this step only as "An unattended create" above lists.
+
+For an existing ticket that Step 4 made an epic, file only the children, with `parent: {id}` set to
+that ticket's UUID, and leave the ticket's own fields unchanged. The parent's plan still attaches to
+that ticket in Step 10, and each child's plan to its child. Start each child from the existing
+ticket's team, project and milestone (`milestone: {id}`, from its `projectMilestone`). Still confirm
+the team as Step 6 says, and resolve each child's own labels in Step 7, Goal included.
 
 ## Step 10: Attach the plan and set the status
 
@@ -288,11 +314,11 @@ form changes this step only as "An unattended create" above lists.
 
 ## Step 11: Confirm from the response
 
-Read the created issue back from what `save_issue` returned, or an existing ticket from
-`get_issue`. Do not restate what you asked for: a field the server dropped looks identical to one
-that stuck unless you check.
+Read each ticket back with `RetrieveEntities`, naming in `selectByType` its identifier, title,
+team, project, labels, status, assignee, attachments and url. Do not restate what you asked for: a
+field the server dropped looks identical to one that stuck unless you check.
 
 Report the key, the URL, the team, the project (or "none matched"), and the label set the response
-actually shows, with a one-line reason for the Goal label. Add the attachments `get_issue`
-lists and the status the ticket ended in. For an epic, list every child in merge order, so the
-reader knows which PR lands first.
+actually shows, with a one-line reason for the Goal label. Add the assignee (or that there is none,
+and why), the attachments it lists and the status the ticket ended in. For an epic, list every child
+in merge order, so the reader knows which PR lands first.
