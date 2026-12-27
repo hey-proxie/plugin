@@ -28,7 +28,8 @@ One releasable slice.
   these worth writing are below.
 - **Out of scope.** Explicit, same as an epic.
 - **Pointers.** Real file paths and prior art in the codebase. Do not paste code into the ticket.
-- **Blocked by.** For a hard dependency, use `CreateIssue`'s `relationships` field with `{isBlockedBy: <uuid>}`, not a sentence in the body.
+- **Blocked by.** For a hard dependency, use `CreateIssue`'s `relationships` field with `{isBlockedBy: <uuid>}`,
+  not a sentence in the body.
 
 ## Task or bug
 
