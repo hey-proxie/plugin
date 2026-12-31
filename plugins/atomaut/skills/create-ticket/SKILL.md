@@ -308,8 +308,8 @@ The assignee is the person running the skill, unless the caller named someone el
   4. **Exactly one person matches:** use that user's `id`. The same user found both ways is one person.
   5. **None, more than one, or a refused or failed call:** ask the caller, showing the names of the
      people it could be. With nobody to ask, file the ticket with no assignee. The report says so and
-     why, and gives those names, never their emails. One exception: when `ListUsers` is refused or
-     fails and the profile URL returns a user, use that user.
+     why, and gives those names, never their emails. One exception: when `ListUsers` is refused and the
+     profile URL returns a user, use that user.
 
 For an epic, create the parent first, then each child with `parent: {id}` set to the parent's UUID,
 in the order `multi-repo-tickets.md` gives. Put relations in `relationships`, a list:

@@ -128,7 +128,7 @@ assert_phrases() {
   assert_phrases "$(section '## Step 9: File it' "$skill")" \
     '**A single word with no `@`** may also be a display name, so try the profile URL built from it too, as in 1, whatever `ListUsers` found.' \
     'so the user the URL returns is a match beside any from 2.' \
-    'when `ListUsers` is refused or fails and the profile URL returns a user, use that user.'
+    'when `ListUsers` is refused and the profile URL returns a user, use that user.'
 }
 
 @test "Step 9 never guesses an assignee: it asks, or files with none and reports names, not emails" {
