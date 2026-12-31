@@ -121,7 +121,7 @@ assert_phrases() {
     'a user it returns is not yet a match' \
     'An email matches the user whose `email` is the same, ignoring case.' \
     'A name matches a user when every word of it is a whole word of their `name`, or it is their whole `displayName`, ignoring case and accents.' \
-    "**Exactly one match:** use that user's `id`." \
+    '**Exactly one match:** use that user'"'"'s `id`.' \
     '**No match for a single word:** it may be a display name, so try the profile URL'
 }
 
