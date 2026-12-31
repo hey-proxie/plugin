@@ -7,7 +7,7 @@ setup() {
   skill="$skill_dir/SKILL.md"
   attachment="$skill_dir/references/plan-attachment.md"
   goals="$skill_dir/references/goals.md"
-  tools="CreateAttachmentFromUpload CreateIssue DeleteAttachment DescribeEntityTypes GetCurrentUser ListIssueLabels ListProjects ListTeams PrepareFileUpload ReadFile RetrieveEntities UpdateIssue"
+  tools="CreateAttachmentFromUpload CreateIssue DeleteAttachment DescribeEntityTypes GetCurrentUser ListIssueLabels ListProjects ListTeams ListUsers PrepareFileUpload ReadFile RetrieveEntities UpdateIssue"
 }
 
 frontmatter() {
@@ -50,13 +50,13 @@ assert_phrases() {
   done
 }
 
-@test "allowed-tools lists the same 12 Linear tools under both server prefixes, and no other" {
+@test "allowed-tools lists the same 13 Linear tools under both server prefixes, and no other" {
   local prefix expected
   expected="$(tr ' ' '\n' <<<"$tools" | sort)"
   for prefix in mcp__linear__ mcp__claude_ai_Linear__; do
     diff <(frontmatter | sed -n "s/^  - $prefix//p" | sort) <(echo "$expected")
   done
-  [ "$(frontmatter | grep -c '^  - mcp__')" -eq 24 ]
+  [ "$(frontmatter | grep -c '^  - mcp__')" -eq 26 ]
 }
 
 @test "every Linear tool the skill's text names is in allowed-tools" {
@@ -107,6 +107,28 @@ assert_phrases() {
 @test "Step 9 finds a named assignee by profile URL, which RetrieveEntities takes and a name is not" {
   assert_phrases "$(section '## Step 9: File it' "$skill")" \
     'https://linear.app/<workspace>/profiles/<display name>' 'not a bare name'
+}
+
+@test "Step 9 looks a name or an email up with ListUsers, naming the fields and reading every page" {
+  assert_phrases "$(section '## Step 9: File it' "$skill")" \
+    '**A name or an email:** `ListUsers` with `query` set to it' \
+    '`select: {name: true, displayName: true, email: true}`' \
+    'with `skip` while `page.hasMore` is true, and read every page before you count the matches'
+}
+
+@test "Step 9 takes only a same email, whole words of a name or a whole display name as a match" {
+  assert_phrases "$(section '## Step 9: File it' "$skill")" \
+    'a user it returns is not yet a match' \
+    'An email matches the user whose `email` is the same, ignoring case.' \
+    'A name matches a user when every word of it is a whole word of their `name`, or it is their whole `displayName`, ignoring case and accents.' \
+    "**Exactly one match:** use that user's `id`." \
+    '**No match for a single word:** it may be a display name, so try the profile URL'
+}
+
+@test "Step 9 never guesses an assignee: it asks, or files with none and reports names, not emails" {
+  assert_phrases "$(section '## Step 9: File it' "$skill")" \
+    '**Still none, more than one, or a refused or failed call:** ask the caller, showing the names' \
+    'With nobody to ask, file the ticket with no assignee. The report says so and why, and gives those names, never their emails.'
 }
 
 @test "Step 11 reads each ticket back, naming the fields it reports" {

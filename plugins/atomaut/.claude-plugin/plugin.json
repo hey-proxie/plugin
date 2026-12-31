@@ -1,6 +1,6 @@
 {
   "name": "atomaut",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Ticket planning and code review skills for the atomaut agent board: create-ticket (grill first, plan attached, with an unattended mode for the board's planner and writer), grilling, domain-modeling, clean-code-review with an opt-in Clean Code gate, tool-promote-memory with a guard that prompts memory-note triage before a pull request or worktree removal, and tool-playwright-cli.",
   "author": {
     "name": "hey-proxie"

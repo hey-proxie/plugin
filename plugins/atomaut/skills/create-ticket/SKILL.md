@@ -10,6 +10,7 @@ allowed-tools:
   - mcp__claude_ai_Linear__ListProjects
   - mcp__claude_ai_Linear__ListIssueLabels
   - mcp__claude_ai_Linear__GetCurrentUser
+  - mcp__claude_ai_Linear__ListUsers
   - mcp__claude_ai_Linear__PrepareFileUpload
   - mcp__claude_ai_Linear__CreateAttachmentFromUpload
   - mcp__claude_ai_Linear__ReadFile
@@ -22,6 +23,7 @@ allowed-tools:
   - mcp__linear__ListProjects
   - mcp__linear__ListIssueLabels
   - mcp__linear__GetCurrentUser
+  - mcp__linear__ListUsers
   - mcp__linear__PrepareFileUpload
   - mcp__linear__CreateAttachmentFromUpload
   - mcp__linear__ReadFile
@@ -289,11 +291,23 @@ The assignee is the person running the skill, unless the caller named someone el
 
 - **Yourself:** `GetCurrentUser` gives the UUID. If that call is refused or fails, as a board's host
   may refuse it, file the ticket with no assignee, and the report says so.
-- **Someone else:** `RetrieveEntities`, type `User`, takes their profile URL,
-  `https://linear.app/<workspace>/profiles/<display name>`, but not a bare name. `<workspace>` is
-  the part after `linear.app/` in any ticket's URL. If you have neither the URL nor the display
-  name, or nothing comes back, ask the caller. With nobody to ask, file the ticket with no
-  assignee, and the report says so.
+- **Someone else:** find their UUID from what the caller gave.
+  1. **A profile URL**, `https://linear.app/<workspace>/profiles/<display name>`:
+     `RetrieveEntities`, type `User`, takes it, but not a bare name. `<workspace>` is the part after
+     `linear.app/` in any ticket's URL.
+  2. **A name or an email:** `ListUsers` with `query` set to it and
+     `select: {name: true, displayName: true, email: true}`. Read further pages with `skip` while
+     `page.hasMore` is true, and read every page before you count the matches. `query` also matches
+     part of a word, so a user it returns is not yet a match:
+     - An email matches the user whose `email` is the same, ignoring case.
+     - A name matches a user when every word of it is a whole word of their `name`, or it is their
+       whole `displayName`, ignoring case and accents.
+  3. **Exactly one match:** use that user's `id`.
+  4. **No match for a single word:** it may be a display name, so try the profile URL built from it,
+     as in 1.
+  5. **Still none, more than one, or a refused or failed call:** ask the caller, showing the names
+     of the people it could be. With nobody to ask, file the ticket with no assignee. The report
+     says so and why, and gives those names, never their emails.
 
 For an epic, create the parent first, then each child with `parent: {id}` set to the parent's UUID,
 in the order `multi-repo-tickets.md` gives. Put relations in `relationships`, a list:
