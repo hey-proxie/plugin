@@ -31,14 +31,14 @@ const SCENARIOS = [
     users: [user(uuid(1), "Alex Wood", "sparky", "alex@example.com")] },
 ];
 
-const object = { type: "object" };
+const anyObject = { type: "object" };
 const TOOLS = [
   { name: "ListUsers", description: "List active workspace users, filtered by a name or email substring. Continue with skip at page.nextOffset while page.hasMore is true.",
-    inputSchema: { type: "object", properties: { query: { type: "string" }, limit: { type: "integer" }, skip: { type: "integer" }, select: object } } },
+    inputSchema: { type: "object", properties: { query: { type: "string" }, limit: { type: "integer" }, skip: { type: "integer" }, select: anyObject } } },
   { name: "RetrieveEntities", description: "Retrieve entities by ID. A User's id may be its profile URL, but not a bare name.",
-    inputSchema: { type: "object", properties: { entities: { type: "array", items: object }, selectByType: object } } },
+    inputSchema: { type: "object", properties: { entities: { type: "array", items: anyObject }, selectByType: anyObject } } },
   { name: "CreateIssue", description: "Create an issue.",
-    inputSchema: { type: "object", properties: { team: object, title: { type: "string" }, description: { type: "string" }, project: object, assignee: object, labels: { type: "array" } } } },
+    inputSchema: { type: "object", properties: { team: anyObject, title: { type: "string" }, description: { type: "string" }, project: anyObject, assignee: anyObject, labels: { type: "array" } } } },
 ];
 
 function listUsers(scenario, { query = "", skip = 0, select = {} }) {
