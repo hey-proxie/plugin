@@ -302,12 +302,14 @@ The assignee is the person running the skill, unless the caller named someone el
      - An email matches the user whose `email` is the same, ignoring case.
      - A name matches a user when every word of it is a whole word of their `name`, or it is their
        whole `displayName`, ignoring case and accents.
-  3. **Exactly one match:** use that user's `id`.
-  4. **No match for a single word:** it may be a display name, so try the profile URL built from it,
-     as in 1.
-  5. **Still none, more than one, or a refused or failed call:** ask the caller, showing the names
-     of the people it could be. With nobody to ask, file the ticket with no assignee. The report
-     says so and why, and gives those names, never their emails.
+  3. **A single word with no `@`** may also be a display name, so try the profile URL built from it
+     too, as in 1, whatever `ListUsers` found. `ListUsers` does not promise to search display names,
+     so the user the URL returns is a match beside any from 2.
+  4. **Exactly one person matches:** use that user's `id`. The same user found both ways is one person.
+  5. **None, more than one, or a refused or failed call:** ask the caller, showing the names of the
+     people it could be. With nobody to ask, file the ticket with no assignee. The report says so and
+     why, and gives those names, never their emails. One exception: when `ListUsers` is refused or
+     fails and the profile URL returns a user, use that user.
 
 For an epic, create the parent first, then each child with `parent: {id}` set to the parent's UUID,
 in the order `multi-repo-tickets.md` gives. Put relations in `relationships`, a list:

@@ -121,13 +121,19 @@ assert_phrases() {
     'a user it returns is not yet a match' \
     'An email matches the user whose `email` is the same, ignoring case.' \
     'A name matches a user when every word of it is a whole word of their `name`, or it is their whole `displayName`, ignoring case and accents.' \
-    '**Exactly one match:** use that user'"'"'s `id`.' \
-    '**No match for a single word:** it may be a display name, so try the profile URL'
+    '**Exactly one person matches:** use that user'"'"'s `id`. The same user found both ways is one person.'
+}
+
+@test "Step 9 also tries a single word as a display name, whatever ListUsers found" {
+  assert_phrases "$(section '## Step 9: File it' "$skill")" \
+    '**A single word with no `@`** may also be a display name, so try the profile URL built from it too, as in 1, whatever `ListUsers` found.' \
+    'so the user the URL returns is a match beside any from 2.' \
+    'when `ListUsers` is refused or fails and the profile URL returns a user, use that user.'
 }
 
 @test "Step 9 never guesses an assignee: it asks, or files with none and reports names, not emails" {
   assert_phrases "$(section '## Step 9: File it' "$skill")" \
-    '**Still none, more than one, or a refused or failed call:** ask the caller, showing the names' \
+    '**None, more than one, or a refused or failed call:** ask the caller, showing the names' \
     'With nobody to ask, file the ticket with no assignee. The report says so and why, and gives those names, never their emails.'
 }
 
