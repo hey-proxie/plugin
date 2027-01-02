@@ -8,6 +8,11 @@
       "name": "atomaut",
       "source": "./plugins/atomaut",
       "description": "Ticket planning (grill, plan, file to Linear) and Clean Code review skills, with supporting hooks, for the atomaut agent board."
+    },
+    {
+      "name": "atomaut-tools",
+      "source": "./plugins/atomaut-tools",
+      "description": "Tools for an interactive session that a ticket session does not need: tool-promote-memory with a guard that prompts memory-note triage before a pull request or worktree removal, and tool-playwright-cli."
     }
   ]
 }

@@ -28,7 +28,7 @@ re-test.
 ## Ticket
 
 - For a recorded defect: reproduce it on the default branch first and put the repro in the ticket.
-- File it with the sibling [`create-ticket`](../../create-ticket/SKILL.md) skill, which applies the team and label
+- File it with the `atomaut:create-ticket` skill (plugin `atomaut`), which applies the team and label
   rules. It grills the work first, so it interrupts the one-note-at-a-time flow. Hold the ticket picks, and file them
   together after the last note.
 - For an existing ticket: it must be **open** and **related to the work the note covers**. A closed or unrelated

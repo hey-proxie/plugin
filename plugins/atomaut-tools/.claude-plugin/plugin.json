@@ -1,0 +1,8 @@
+{
+  "name": "atomaut-tools",
+  "version": "0.1.0",
+  "description": "Tools for an interactive session that a ticket session does not need: tool-promote-memory with a guard that prompts memory-note triage before a pull request or worktree removal, and tool-playwright-cli.",
+  "author": {
+    "name": "hey-proxie"
+  }
+}

@@ -17,7 +17,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findGitRoot, gitProbe } from './repo.mjs'
 
-const SKILL = 'atomaut:tool-promote-memory'
+const SKILL = 'atomaut-tools:tool-promote-memory'
 const SCAN = fileURLToPath(
   new URL('../skills/tool-promote-memory/scripts/scan_notes.py', import.meta.url),
 )
@@ -176,7 +176,7 @@ function directoryOf(statements, index, cwd) {
 
 const stateDirectory = () =>
   join(
-    process.env.CLAUDE_PLUGIN_DATA || join(homedir(), '.claude', 'plugins', 'data', 'atomaut-hey-proxie'),
+    process.env.CLAUDE_PLUGIN_DATA || join(homedir(), '.claude', 'plugins', 'data', 'atomaut-tools-hey-proxie'),
     'memory-triage',
   )
 const markerFile = (key) =>

@@ -20,8 +20,8 @@ jobs:
           node-version: 24
       - name: Install bats
         run: sudo apt-get update && sudo apt-get install -y bats jq
-      - name: Run the plugin's tests
-        run: bats plugins/atomaut/tests
+      - name: Run the plugins' tests
+        run: bats plugins/atomaut/tests plugins/atomaut-tools/tests
   # The one required check: the merge queue and the ruleset wait on `gate`, so adding a job only means adding it to `needs`.
   gate:
     needs: [tests]
