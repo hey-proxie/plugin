@@ -109,7 +109,7 @@ reset_markers() { rm -rf "$CLAUDE_PLUGIN_DATA/memory-triage"; }
   has '2 untriaged memory notes look like work on branch feat/abc-148-x'
   has 'this session saved them'
   has 'lists all 2 untriaged notes changed since'
-  has 'atomaut:tool-promote-memory'
+  has 'atomaut-tools:tool-promote-memory'
   has "--project=$(folder_name "$WORK")"
   has "Keep the notes whose scope is exactly auto:$(folder_name "$WORK")"
   has 'run this same command again'
@@ -461,7 +461,7 @@ reset_markers() { rm -rf "$CLAUDE_PLUGIN_DATA/memory-triage"; }
   has 'are not promoted'
   has 'deletes them'
   has "$WORK/wt"
-  has 'atomaut:tool-promote-memory'
+  has 'atomaut-tools:tool-promote-memory'
   has '--include-marked --include-user'
   [ "$(markers)" = 1 ]
 }

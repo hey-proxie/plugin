@@ -28,8 +28,11 @@ description.
 | [`grilling`](skills/grilling/) | A plan, decision or idea needs stress-testing before acting on it. Interviews in rounds, each question with a recommended answer, until no decision is left open. Vendored from [`mattpocock/skills`](https://github.com/mattpocock/skills) under MIT, with its licence alongside it. |
 | [`domain-modeling`](skills/domain-modeling/) | Terminology needs pinning down against a repo's glossary, or a decision may earn an ADR. Vendored from [`mattpocock/skills`](https://github.com/mattpocock/skills) under MIT, with its licence alongside it. |
 | [`clean-code-review`](skills/clean-code-review/) | A function, class, test, diff or pull request needs a Clean Code review. Reviews against *Clean Code, 2nd Edition*, applying the book's own judgement on when a heuristic does not apply, and cites the principle behind each finding. |
-| [`tool-promote-memory`](skills/tool-promote-memory/) | Private Claude memory notes need triage: before opening a PR, before removing a worktree, or on request. Shows one note at a time and routes each to delete, keep private, ticket, plugin PR, repo rule, doc or code comment. Never deletes without confirmation. |
-| [`tool-playwright-cli`](skills/tool-playwright-cli/) | You need raw `playwright-cli` commands to drive a browser. Adapted from the skill `@playwright/cli` installs (Apache License 2.0), with rules for a machine shared by several agents. |
+
+`tool-promote-memory`, its memory-triage guard and `tool-playwright-cli` moved to
+[`atomaut-tools`](../atomaut-tools/) in 0.8.0. To have them again:
+`/plugin install atomaut-tools@hey-proxie`, and for ticket sessions add
+`atomaut-tools@hey-proxie` to the board's `tickets.plugins`.
 
 ## Hooks
 
@@ -37,7 +40,6 @@ description.
 | --- | --- | --- | --- |
 | `clean-code-context.mjs` | PreToolUse Edit/Write/MultiEdit | no | Loads the Clean Code lens for the file being edited |
 | `clean-code-gate.mjs` | Stop | **yes** | Raises Clean Code candidates from the diff and requires a reasoned disposition for each |
-| `memory-triage-guard.mjs` | PreToolUse Bash, ExitWorktree | once | Stops `gh pr create` once per repo and branch when memory notes were written on it, and a worktree removal once when the worktree holds untriaged notes, so the author runs `atomaut:tool-promote-memory`. The retry always passes, and `ATOMAUT_SKIP_MEMORY_TRIAGE=1` skips it |
 
 The Clean Code hooks are **opt-in per repo**: they act only in a repo (or a monorepo app folder) that
 contains an empty `.claude/clean-code-gate` file, and only on TypeScript under `src/`. See

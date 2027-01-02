@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|ExitWorktree",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/memory-triage-guard.mjs"],
+            "timeout": 20,
+            "statusMessage": "Checking for memory notes to triage"
+          }
+        ]
+      }
+    ]
+  }
+}
