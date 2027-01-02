@@ -607,3 +607,11 @@ reset_markers() { rm -rf "$CLAUDE_PLUGIN_DATA/memory-triage"; }
   allowed
   [ "$(markers)" = 0 ]
 }
+
+@test "with no data folder given, it remembers in atomaut-tools' own, not in atomaut's" {
+  unset CLAUDE_PLUGIN_DATA
+  note "$MEMORY" first
+  guard 'gh pr create --title "fix: x"'
+  refused
+  [ -d "$HOME/.claude/plugins/data/atomaut-tools-hey-proxie/memory-triage" ]
+}
