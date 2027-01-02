@@ -12,6 +12,9 @@ enables only `atomaut` does not list them. The repository is public, so nothing 
 
 For ticket sessions, add `atomaut-tools@hey-proxie` to the board's `tickets.plugins`.
 
+`tool-promote-memory` can file a note as a ticket with `atomaut:create-ticket`, so install
+`atomaut` too for that route.
+
 ## Skills
 
 | Skill | Use when |

@@ -30,7 +30,7 @@ description.
 | [`clean-code-review`](skills/clean-code-review/) | A function, class, test, diff or pull request needs a Clean Code review. Reviews against *Clean Code, 2nd Edition*, applying the book's own judgement on when a heuristic does not apply, and cites the principle behind each finding. |
 
 `tool-promote-memory`, its memory-triage guard and `tool-playwright-cli` moved to
-[`atomaut-tools`](../atomaut-tools/) in 0.8.0. To have them again:
+[`atomaut-tools`](https://github.com/hey-proxie/plugin/tree/main/plugins/atomaut-tools) in 0.8.0. To have them again:
 `/plugin install atomaut-tools@hey-proxie`, and for ticket sessions add
 `atomaut-tools@hey-proxie` to the board's `tickets.plugins`.
 

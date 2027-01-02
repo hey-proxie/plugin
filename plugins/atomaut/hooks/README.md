@@ -339,6 +339,7 @@ started from a git hook or `rebase --exec` reads the right repo.
 
 Two failures still allow. A syntax error in `hook-io.mjs` or in the hook file itself exits 1 before
 any handler exists. A hook that passes its `timeout` in `hooks.json` is non-blocking.
+
 Edits to the scripts take effect on the next invocation. A plugin's `hooks.json` is read when the
 plugin loads, so changing the wiring needs a fresh session, not a file save.
 

@@ -57,3 +57,17 @@ skills_of() { (cd "$1/skills" && printf '%s ' */ | tr -d '/'); }
   [ "$status" -eq 0 ]
   [ "$output" = '{"suppressOutput":true}' ]
 }
+
+@test "a relative link in a plugin stays inside it, because an installed plugin has nothing beside it" {
+  local plugin file target outside=()
+  for plugin in "$REPOSITORY"/plugins/*/; do
+    while IFS= read -r file; do
+      while IFS= read -r target; do
+        target="$(cd "$(dirname "$file")" && realpath -q "$target")" && [[ "$target/" == "$plugin"* ]] ||
+          outside+=("${file#"$REPOSITORY"/}")
+      done < <(grep -ohE '\]\((\.\./|[A-Za-z0-9_-]+[./])[^)#: ]*' "$file" | sed 's/^](//')
+    done < <(find "$plugin" -name '*.md')
+  done
+  printf 'leaves its plugin, or is broken: %s\n' "${outside[@]}"
+  [ "${#outside[@]}" -eq 0 ]
+}

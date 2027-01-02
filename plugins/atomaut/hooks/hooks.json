@@ -12,7 +12,8 @@
             "statusMessage": "Loading the Clean Code lens for this file"
           }
         ]
-      }    ],
+      }
+    ],
     "Stop": [
       {
         "hooks": [

@@ -1,7 +1,7 @@
 # atomaut-tools hooks reference
 
 The reasoning behind the guard. [`../README.md`](../README.md) says what ships and how to install it.
-What a hook does when it fails is in [atomaut's hooks reference](../../atomaut/hooks/README.md).
+What a hook does when it fails is in [atomaut's hooks reference](https://github.com/hey-proxie/plugin/blob/main/plugins/atomaut/hooks/README.md).
 
 ## Memory triage at PR time: the guard
 
